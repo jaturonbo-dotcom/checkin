@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1a73e8">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" id="appleIcon" href="icon-192.png">
+<link rel="manifest" id="mf" href="">
 <title>เช็กอินหน้างาน</title>
 <style>
 *{box-sizing:border-box}
@@ -28,12 +29,19 @@ video,#shot{width:100%;border-radius:12px;background:#000;aspect-ratio:3/4;objec
 .hidden{display:none}small{color:#5f6368;display:block;margin-top:8px;text-align:center}
 #who{font-size:18px;font-weight:600;margin-bottom:10px}
 .who-sub{font-size:16px;font-weight:600;margin-bottom:6px}
+#installBar{display:none;margin:0 0 12px}
+#installBar button{background:#188038;font-size:16px;padding:12px;margin-top:0}
+#installHelp{display:none;font-size:14px;line-height:1.6}
 </style>
 </head>
 <body>
 <main>
 <img id="logo" alt="" style="display:none;max-width:220px;max-height:110px;margin:4px auto 0;object-fit:contain">
 <h1 id="title">เช็กอินหน้างาน</h1>
+<div id="installBar">
+  <button id="btnInstall" type="button">📲 ติดตั้งเป็นแอปบนมือถือ</button>
+  <div id="installHelp" class="msg info"></div>
+</div>
 
 <div id="vNoApi" class="card hidden">
   <div class="msg info">กรุณาเปิดจากลิงก์ที่ผู้ดูแลส่งให้ในกลุ่ม LINE</div>
@@ -125,6 +133,9 @@ var $ = function (id) { return document.getElementById(id); };
   img.onload = function () { img.style.display = 'block'; };
   img.onerror = function () { img.style.display = 'none'; };
   img.src = 'logos/' + m[1] + '.png';
+  // แอปของแต่ละบริษัท: apps/<รหัส>/manifest.webmanifest + ไอคอน
+  $('mf').href = 'apps/' + m[1] + '/manifest.webmanifest';
+  $('appleIcon').href = 'apps/' + m[1] + '/icon-192.png';
 })();
 var stream = null, pos = null, watchId = null, pending = null, busy = false;
 var activeUser = null, checkedEmp = null;
@@ -406,6 +417,35 @@ if (!API_URL) {
   var saved = loadUser();
   if (saved) enterCamera(saved);
 }
+
+/* ===== ติดตั้งเป็นแอป (PWA) ===== */
+(function () {
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (standalone || !API_URL) return;
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var inLine = /Line\//.test(ua);
+  var deferred = null;
+  var bar = $('installBar'), help = $('installHelp');
+  bar.style.display = 'block';
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener('appinstalled', function () { bar.style.display = 'none'; });
+  $('btnInstall').onclick = function () {
+    if (inLine) {
+      help.textContent = 'กด ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" ก่อน จากนั้นกดปุ่มนี้อีกครั้ง';
+    } else if (deferred) {
+      deferred.prompt();
+      deferred.userChoice.then(function () { deferred = null; });
+      return;
+    } else if (isIOS) {
+      help.textContent = 'iPhone: กดปุ่ม แชร์ (สี่เหลี่ยมมีลูกศรขึ้น) ด้านล่างของ Safari → เลื่อนหา "เพิ่มไปยังหน้าจอโฮม" → กด "เพิ่ม" แล้วเปิดจากไอคอนบนหน้าจอ (ครั้งแรกในแอปต้องใส่รหัส + PIN อีก 1 ครั้ง)';
+    } else {
+      help.textContent = 'Android: กดเมนู ⋮ มุมขวาบนของ Chrome → เลือก "ติดตั้งแอป" หรือ "เพิ่มไปยังหน้าจอหลัก"';
+    }
+    help.style.display = 'block';
+  };
+})();
 </script>
 </body>
 </html>
