@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a73e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>เช็กอินหน้างาน</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Noto Sans Thai",sans-serif;background:#f1f3f4;color:#202124}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 16px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+label{display:block;font-size:14px;margin:10px 0 4px;color:#5f6368}
+input{width:100%;font-size:18px;padding:12px;border:1px solid #dadce0;border-radius:10px}
+button{width:100%;font-size:18px;padding:14px;border:0;border-radius:12px;color:#fff;background:#1a73e8;margin-top:10px;cursor:pointer}
+button.in{background:#188038;font-size:20px;font-weight:600;padding:18px 12px}
+button.out{background:#d93025;font-size:20px;font-weight:600;padding:18px 12px}
+button.sec{background:#5f6368}
+button.link-btn{background:none;color:#5f6368;font-size:14px;padding:8px 12px;margin:14px auto 0;width:auto;display:block;text-decoration:underline}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px}.row button{flex:1}
+video,#shot{width:100%;border-radius:12px;background:#000;aspect-ratio:3/4;object-fit:cover}
+.msg{padding:12px;border-radius:10px;margin-top:10px;font-size:16px;white-space:pre-line}
+.err{background:#fce8e6;color:#a50e0e}.okk{background:#e6f4ea;color:#0d652d}.info{background:#e8f0fe;color:#174ea6}
+.hidden{display:none}small{color:#5f6368;display:block;margin-top:8px;text-align:center}
+#who{font-size:18px;font-weight:600;margin-bottom:10px}
+.who-sub{font-size:16px;font-weight:600;margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">เช็กอินหน้างาน</h1>
+
+<div id="vNoApi" class="card hidden">
+  <div class="msg info">กรุณาเปิดจากลิงก์ที่ผู้ดูแลส่งให้ในกลุ่ม LINE</div>
+</div>
+
+<div id="vLogin" class="card">
+  <div id="stepCode">
+    <label for="code">รหัสพนักงาน</label>
+    <input id="code" autocomplete="username" autocapitalize="characters">
+    <button id="btnCheck">ต่อไป</button>
+  </div>
+  <div id="stepSetPin" class="hidden">
+    <div id="setPinTitle" class="who-sub"></div>
+    <label for="newPin">PIN (ตัวเลข 4-6 หลัก)</label>
+    <input id="newPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+    <label for="newPin2">ยืนยัน PIN</label>
+    <input id="newPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+    <button id="btnSetPin">ตั้ง PIN และเข้าใช้งาน</button>
+    <button type="button" id="btnBackSetPin" class="link-btn">เปลี่ยนรหัสพนักงาน</button>
+  </div>
+  <div id="stepPin" class="hidden">
+    <div id="pinTitle" class="who-sub"></div>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <button id="btnNext">เข้าสู่ระบบ</button>
+    <button type="button" id="btnBackPin" class="link-btn">เปลี่ยนรหัสพนักงาน</button>
+  </div>
+  <div id="loginMsg"></div>
+</div>
+
+<div id="vCam" class="card hidden">
+  <div id="who"></div>
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="shot" class="hidden"></canvas>
+  <div id="gps" class="msg info">กำลังหาพิกัด GPS…</div>
+  <div id="camMsg"></div>
+  <div id="stepLive">
+    <div class="row">
+      <button id="btnIn" class="in" disabled>เข้างาน</button>
+      <button id="btnOut" class="out" disabled>ออกงาน</button>
+    </div>
+    <small>กดปุ่มแล้วระบบจะถ่ายรูปทันที ตรวจดูรูปก่อนกดยืนยัน</small>
+  </div>
+  <div id="stepConfirm" class="hidden">
+    <button id="btnSend">ยืนยันส่ง</button>
+    <button id="btnRetake" class="sec">ถ่ายใหม่</button>
+  </div>
+  <button type="button" id="btnLogout" class="link-btn">เปลี่ยนผู้ใช้</button>
+</div>
+</main>
+
+<script>
+var API_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+function isValidApiUrl(u) { return typeof u === 'string' && API_RE.test(u); }
+
+(function initApi() {
+  var params = new URLSearchParams(location.search);
+  var apiParam = params.get('api');
+  if (apiParam !== null) {
+    var nextApi = apiParam.trim();
+    if (isValidApiUrl(nextApi)) {
+      var prevApi = localStorage.getItem('ck_api') || '';
+      if (prevApi !== nextApi) {
+        localStorage.removeItem('ck_code');
+        localStorage.removeItem('ck_pin');
+        localStorage.removeItem('ck_name');
+      }
+      localStorage.setItem('ck_api', nextApi);
+    }
+    // คง ?api= ไว้ในแถบที่อยู่ เพื่อให้ "เพิ่มไปยังหน้าจอโฮม" จำลิงก์ของบริษัทได้ (ตัดเฉพาะ openExternalBrowser)
+    if (history && history.replaceState && isValidApiUrl(nextApi)) {
+      history.replaceState(null, '', location.pathname + '?api=' + encodeURIComponent(nextApi) + location.hash);
+    }
+  }
+})();
+
+var API_URL = localStorage.getItem('ck_api') || '';
+if (!isValidApiUrl(API_URL)) {
+  localStorage.removeItem('ck_api');
+  API_URL = '';
+}
+
+var $ = function (id) { return document.getElementById(id); };
+var stream = null, pos = null, watchId = null, pending = null, busy = false;
+var activeUser = null, checkedEmp = null;
+var isLineBrowser = /Line\//i.test(navigator.userAgent);
+var LINE_HINT = 'กรุณากด ⋯ มุมขวาบน แล้วเลือก เปิดในเบราว์เซอร์';
+
+function show(el, cls, text) { el.className = 'msg ' + cls; el.textContent = text; }
+function clearMsg(el) { el.className = ''; el.textContent = ''; }
+
+function saveUser(u) {
+  activeUser = u;
+  localStorage.setItem('ck_code', u.code);
+  localStorage.setItem('ck_pin', u.pin);
+  localStorage.setItem('ck_name', u.name);
+}
+
+function loadUser() {
+  var code = localStorage.getItem('ck_code') || '';
+  var pin = localStorage.getItem('ck_pin') || '';
+  var name = localStorage.getItem('ck_name') || '';
+  if (code && pin && name) return { code: code, pin: pin, name: name };
+  return null;
+}
+
+function clearSavedUser() {
+  activeUser = null;
+  localStorage.removeItem('ck_code');
+  localStorage.removeItem('ck_pin');
+  localStorage.removeItem('ck_name');
+}
+
+function showLoginStep(stepId) {
+  $('stepCode').classList.toggle('hidden', stepId !== 'stepCode');
+  $('stepSetPin').classList.toggle('hidden', stepId !== 'stepSetPin');
+  $('stepPin').classList.toggle('hidden', stepId !== 'stepPin');
+  clearMsg($('loginMsg'));
+}
+
+function backToCode() {
+  checkedEmp = null;
+  $('pin').value = '';
+  $('newPin').value = '';
+  $('newPin2').value = '';
+  showLoginStep('stepCode');
+}
+
+function enterCamera(user) {
+  activeUser = user;
+  $('vLogin').classList.add('hidden');
+  $('vCam').classList.remove('hidden');
+  $('who').textContent = 'สวัสดี ' + user.name;
+  clearMsg($('camMsg'));
+  show($('gps'), 'info', 'กำลังหาพิกัด GPS…');
+  resetLive();
+  startCamera();
+  startGps();
+}
+
+function backToLogin(errText) {
+  stopCamera();
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  pos = null;
+  clearSavedUser();
+  $('code').value = '';
+  backToCode();
+  $('vCam').classList.add('hidden');
+  $('vLogin').classList.remove('hidden');
+  resetLive();
+  if (errText) show($('loginMsg'), 'err', errText);
+  else clearMsg($('loginMsg'));
+}
+
+function postApi(body) {
+  if (!isValidApiUrl(API_URL)) return Promise.reject(new Error('invalid api'));
+  // ใช้ text/plain เพื่อไม่ให้เบราว์เซอร์ส่ง preflight (Apps Script ไม่รองรับ)
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  }).then(function (r) { return r.json(); });
+}
+
+$('btnCheck').onclick = function () {
+  var code = $('code').value.trim();
+  if (!code) {
+    show($('loginMsg'), 'err', 'กรุณากรอกรหัสพนักงาน');
+    return;
+  }
+  $('btnCheck').disabled = true;
+  show($('loginMsg'), 'info', 'กำลังตรวจสอบ…');
+  postApi({ action: 'check', code: code })
+    .then(function (d) {
+      $('btnCheck').disabled = false;
+      if (d.ok) {
+        checkedEmp = { code: d.code || code, name: d.name || code };
+        if (d.needPin) {
+          $('newPin').value = '';
+          $('newPin2').value = '';
+          $('setPinTitle').textContent = 'สวัสดี ' + checkedEmp.name + ' ตั้ง PIN ของคุณ (ตัวเลข 4-6 หลัก)';
+          showLoginStep('stepSetPin');
+          $('newPin').focus();
+        } else {
+          $('pin').value = '';
+          $('pinTitle').textContent = 'สวัสดี ' + checkedEmp.name;
+          showLoginStep('stepPin');
+          $('pin').focus();
+        }
+      } else {
+        show($('loginMsg'), 'err', d.error || 'ตรวจสอบไม่สำเร็จ');
+      }
+    })
+    .catch(function () {
+      $('btnCheck').disabled = false;
+      show($('loginMsg'), 'err', 'ติดต่อระบบไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตหรือลิงก์ที่ใช้งาน');
+    });
+};
+
+$('btnSetPin').onclick = function () {
+  if (!checkedEmp) { backToCode(); return; }
+  var p1 = $('newPin').value, p2 = $('newPin2').value;
+  if (!/^\d{4,6}$/.test(p1)) {
+    show($('loginMsg'), 'err', 'PIN ต้องเป็นตัวเลข 4-6 หลัก');
+    return;
+  }
+  if (p1 !== p2) {
+    show($('loginMsg'), 'err', 'PIN และยืนยัน PIN ไม่ตรงกัน');
+    return;
+  }
+  $('btnSetPin').disabled = true;
+  show($('loginMsg'), 'info', 'กำลังบันทึก PIN…');
+  postApi({ action: 'setpin', code: checkedEmp.code, pin: p1 })
+    .then(function (d) {
+      $('btnSetPin').disabled = false;
+      if (d.ok) {
+        var user = { code: d.code || checkedEmp.code, pin: p1, name: d.name || checkedEmp.name };
+        saveUser(user);
+        enterCamera(user);
+      } else {
+        show($('loginMsg'), 'err', d.error || 'ตั้ง PIN ไม่สำเร็จ');
+      }
+    })
+    .catch(function () {
+      $('btnSetPin').disabled = false;
+      show($('loginMsg'), 'err', 'ติดต่อระบบไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตหรือลิงก์ที่ใช้งาน');
+    });
+};
+
+$('btnNext').onclick = function () {
+  if (!checkedEmp) { backToCode(); return; }
+  var pin = $('pin').value;
+  if (!/^\d{4,6}$/.test(pin)) {
+    show($('loginMsg'), 'err', 'กรอก PIN (ตัวเลข 4-6 หลัก)');
+    return;
+  }
+  $('btnNext').disabled = true;
+  show($('loginMsg'), 'info', 'กำลังตรวจสอบ…');
+  postApi({ action: 'login', code: checkedEmp.code, pin: pin })
+    .then(function (d) {
+      $('btnNext').disabled = false;
+      if (d.ok) {
+        var user = { code: d.code || checkedEmp.code, pin: pin, name: d.name || checkedEmp.name };
+        saveUser(user);
+        enterCamera(user);
+      } else {
+        show($('loginMsg'), 'err', d.error || 'เข้าสู่ระบบไม่สำเร็จ');
+      }
+    })
+    .catch(function () {
+      $('btnNext').disabled = false;
+      show($('loginMsg'), 'err', 'ติดต่อระบบไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตหรือลิงก์ที่ใช้งาน');
+    });
+};
+
+$('btnBackSetPin').onclick = backToCode;
+$('btnBackPin').onclick = backToCode;
+
+$('btnLogout').onclick = function () { backToLogin(''); };
+
+function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    show($('camMsg'), 'err', isLineBrowser ? LINE_HINT : 'เบราว์เซอร์นี้ไม่รองรับกล้อง หรือลิงก์ไม่ใช่ https');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false })
+    .then(function (s) { stream = s; $('video').srcObject = s; updateButtons(); })
+    .catch(function () {
+      show($('camMsg'), 'err', isLineBrowser ? LINE_HINT : 'เปิดกล้องไม่ได้ กรุณาอนุญาตการใช้กล้องในเบราว์เซอร์');
+    });
+}
+function stopCamera() { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } }
+
+function startGps() {
+  if (!navigator.geolocation) {
+    show($('gps'), 'err', isLineBrowser ? LINE_HINT : 'เครื่องนี้ไม่รองรับ GPS');
+    return;
+  }
+  watchId = navigator.geolocation.watchPosition(function (p) {
+    pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
+    show($('gps'), 'info', 'ได้พิกัดแล้ว (แม่นยำประมาณ ' + Math.round(pos.acc) + ' ม.)');
+    updateButtons();
+  }, function (e) {
+    pos = null;
+    updateButtons();
+    if (isLineBrowser) {
+      show($('gps'), 'err', LINE_HINT);
+    } else {
+      show($('gps'), 'err', e.code === 1 ? 'ไม่ได้รับอนุญาตใช้ตำแหน่ง กรุณาเปิดสิทธิ์ตำแหน่งในเบราว์เซอร์' : 'หาพิกัดไม่ได้ ลองไปที่โล่งแล้วลองใหม่');
+    }
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+
+function updateButtons() {
+  var ready = !!(stream && pos);
+  $('btnIn').disabled = !ready;
+  $('btnOut').disabled = !ready;
+}
+
+function capture(type) {
+  var v = $('video'); if (!v.videoWidth || !pos) return;
+  var max = 800, sc = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+  var c = $('shot'); c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  pending = { type: type, photo: c.toDataURL('image/jpeg', 0.7), lat: pos.lat, lng: pos.lng, acc: pos.acc };
+  v.classList.add('hidden'); c.classList.remove('hidden');
+  $('stepLive').classList.add('hidden'); $('stepConfirm').classList.remove('hidden');
+  show($('camMsg'), 'info', (type === 'IN' ? 'เข้างาน' : 'ออกงาน') + ' — ตรวจรูปแล้วกดยืนยัน');
+}
+function resetLive() {
+  pending = null; busy = false;
+  $('video').classList.remove('hidden'); $('shot').classList.add('hidden');
+  $('stepLive').classList.remove('hidden'); $('stepConfirm').classList.add('hidden');
+  $('btnSend').disabled = false; $('btnRetake').disabled = false;
+  updateButtons();
+}
+$('btnIn').onclick = function () { capture('IN'); };
+$('btnOut').onclick = function () { capture('OUT'); };
+$('btnRetake').onclick = function () { resetLive(); clearMsg($('camMsg')); };
+
+$('btnSend').onclick = function () {
+  if (busy || !pending || !activeUser) return;
+  busy = true; $('btnSend').disabled = true; $('btnRetake').disabled = true;
+  show($('camMsg'), 'info', 'กำลังส่ง…');
+  var body = {
+    action: 'checkin',
+    code: activeUser.code,
+    pin: activeUser.pin,
+    type: pending.type,
+    lat: pending.lat,
+    lng: pending.lng,
+    acc: pending.acc,
+    photo: pending.photo
+  };
+  postApi(body)
+    .then(function (d) {
+      if (d.ok) {
+        var t = d.type === 'IN' ? 'เข้างาน' : 'ออกงาน';
+        var msg = (d.duplicate ? 'บันทึกไว้แล้วเมื่อสักครู่: ' : 'บันทึก' + t + 'สำเร็จ: ') + d.name + '\nเวลา: ' + d.time;
+        if (d.place) msg += '\nสถานที่: ' + d.place;
+        show($('camMsg'), 'okk', msg);
+        resetLive();
+      } else if (d.error && d.error.indexOf('รหัสพนักงานหรือ PIN ไม่ถูกต้อง') >= 0) {
+        backToLogin(d.error + ' กรุณากรอกใหม่');
+      } else {
+        show($('camMsg'), 'err', d.error || 'บันทึกไม่สำเร็จ');
+        busy = false; $('btnSend').disabled = false; $('btnRetake').disabled = false;
+      }
+    })
+    .catch(function () {
+      show($('camMsg'), 'err', 'ส่งไม่สำเร็จ ตรวจสัญญาณอินเทอร์เน็ตแล้วกดยืนยันอีกครั้ง');
+      busy = false; $('btnSend').disabled = false; $('btnRetake').disabled = false;
+    });
+};
+
+if (!API_URL) {
+  $('vNoApi').classList.remove('hidden');
+  $('vLogin').classList.add('hidden');
+  $('vCam').classList.add('hidden');
+} else {
+  var saved = loadUser();
+  if (saved) enterCamera(saved);
+}
+</script>
+</body>
+</html>
