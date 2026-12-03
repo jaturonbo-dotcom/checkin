@@ -32,6 +32,7 @@ video,#shot{width:100%;border-radius:12px;background:#000;aspect-ratio:3/4;objec
 </head>
 <body>
 <main>
+<img id="logo" alt="" style="display:none;max-width:220px;max-height:110px;margin:4px auto 0;object-fit:contain">
 <h1 id="title">เช็กอินหน้างาน</h1>
 
 <div id="vNoApi" class="card hidden">
@@ -116,6 +117,15 @@ if (!isValidApiUrl(API_URL)) {
 }
 
 var $ = function (id) { return document.getElementById(id); };
+// โลโก้บริษัท: logos/<รหัส deployment>.png (ไม่มีไฟล์ = ไม่แสดง)
+(function () {
+  var m = API_URL.match(/\/macros\/s\/([A-Za-z0-9_-]+)\/exec$/);
+  if (!m) return;
+  var img = $('logo');
+  img.onload = function () { img.style.display = 'block'; };
+  img.onerror = function () { img.style.display = 'none'; };
+  img.src = 'logos/' + m[1] + '.png';
+})();
 var stream = null, pos = null, watchId = null, pending = null, busy = false;
 var activeUser = null, checkedEmp = null;
 var isLineBrowser = /Line\//i.test(navigator.userAgent);
