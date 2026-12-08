@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a73e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="เช็กอิน GIVE">
+<link rel="manifest" href="../apps/AKfycbxH78H6WC6kcm7qfAw7yzuYFL1aEZM8X7S3-gbE-huUS8jZ8Z6WP-U9WbqYDkfTpgS_fA/manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apps/AKfycbxH78H6WC6kcm7qfAw7yzuYFL1aEZM8X7S3-gbE-huUS8jZ8Z6WP-U9WbqYDkfTpgS_fA/icon-192.png">
+<title>ติดตั้ง เช็กอิน GIVE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Noto Sans Thai",sans-serif;background:#f1f3f4;color:#202124;line-height:1.6}
+main{max-width:480px;margin:0 auto;padding:24px 16px;text-align:center}
+.icon{width:112px;height:112px;border-radius:24px;box-shadow:0 2px 8px #0003;background:#fff}
+h1{font-size:24px;margin:12px 0 16px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 3px #0002;text-align:left;font-size:17px}
+.btn{display:block;width:100%;font:600 20px system-ui,"Noto Sans Thai",sans-serif;padding:18px 12px;border:0;border-radius:14px;color:#fff;background:#188038;text-align:center;text-decoration:none;margin:12px 0}
+.btn.blue{background:#1a73e8}
+ol{margin:0;padding-left:26px}li{margin:8px 0}
+a.web{color:#5f6368;font-size:15px;display:inline-block;margin-top:16px;padding:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<img class="icon" src="../apps/AKfycbxH78H6WC6kcm7qfAw7yzuYFL1aEZM8X7S3-gbE-huUS8jZ8Z6WP-U9WbqYDkfTpgS_fA/icon-192.png" alt="">
+<h1>เช็กอิน GIVE</h1>
+
+<button id="install" class="btn" type="button" hidden>📲 ติดตั้งลงมือถือ</button>
+<div id="status" class="card" role="status" hidden></div>
+
+<!-- เปิดอยู่ในแอปอื่น (LINE / Facebook ฯลฯ) -->
+<div id="inapp" hidden>
+  <a id="openBrowser" class="btn blue" href="#"></a>
+  <div class="card">ถ้ากดแล้วไม่ไป ให้กดเมนู ⋯ หรือ ⋮ ของแอปนี้ แล้วเลือก <b>เปิดในเบราว์เซอร์</b></div>
+</div>
+
+<!-- Android ที่ Chrome ไม่ขึ้นหน้าต่างติดตั้ง -->
+<div id="manual" hidden>
+  <a id="openChrome" class="btn blue" href="#">เปิดใน Chrome</a>
+  <div class="card"><b>หรือติดตั้งจากเมนู Chrome</b>
+    <ol><li>กด <b>⋮</b> มุมขวาบน</li><li>กด <b>เพิ่มลงในหน้าจอหลัก</b> หรือ <b>ติดตั้งแอป</b></li><li>กด <b>ติดตั้ง</b></li></ol>
+    ถ้ามีไอคอน "เช็กอิน GIVE" ในเครื่องแล้ว เปิดใช้ได้เลย ไม่ต้องติดตั้งซ้ำ</div>
+</div>
+
+<div id="ios" class="card" hidden><b>iPhone / iPad ทำ 3 ขั้น</b>
+  <ol>
+    <li>กดปุ่ม <b>แชร์</b>
+      <svg width="20" height="24" viewBox="0 0 20 24" fill="none" stroke="#1a73e8" stroke-width="2" style="vertical-align:-5px" aria-hidden="true"><path d="M6 9H3v13h14V9h-3M10 15V2M6 6l4-4 4 4"/></svg>
+      (ถ้าไม่เห็น ให้กด <b>⋯</b> ก่อน)</li>
+    <li>เลื่อนลง กด <b>เพิ่มไปยังหน้าจอโฮม</b></li>
+    <li>กด <b>เพิ่ม</b> แล้วเปิดจากไอคอนบนหน้าจอ</li>
+  </ol></div>
+
+<div id="pc" class="card" hidden>หน้านี้สำหรับมือถือ กรุณาสแกน QR ด้วยกล้องมือถือ</div>
+
+<a class="web" href="../?api=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2FAKfycbxH78H6WC6kcm7qfAw7yzuYFL1aEZM8X7S3-gbE-huUS8jZ8Z6WP-U9WbqYDkfTpgS_fA%2Fexec">ใช้งานผ่านเว็บโดยไม่ติดตั้ง</a>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var APP = '../?api=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2FAKfycbxH78H6WC6kcm7qfAw7yzuYFL1aEZM8X7S3-gbE-huUS8jZ8Z6WP-U9WbqYDkfTpgS_fA%2Fexec';
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) { location.replace(APP); return; }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});
+
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  var inApp = /Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|TikTok|musical_ly|; wv\)/i.test(ua);
+  var here = location.host + location.pathname;
+  var chromeUrl = 'intent://' + here + '#Intent;scheme=https;package=com.android.chrome;end';
+  var deferred = null, waiting = false, timer = null;
+  function say(t) { $('status').textContent = t; $('status').hidden = !t; }
+
+  if (inApp) {
+    $('inapp').hidden = false;
+    $('openBrowser').textContent = ios ? 'เปิดใน Safari เพื่อติดตั้ง' : 'เปิดใน Chrome เพื่อติดตั้ง';
+    $('openBrowser').href = /Line\//.test(ua) ? location.origin + location.pathname + '?openExternalBrowser=1&t=' + Date.now()
+      : ios ? 'x-safari-https://' + here : chromeUrl;
+    return;
+  }
+  if (ios) { $('ios').hidden = false; return; }
+  if (!android) $('pc').hidden = false;
+  else $('install').hidden = false;
+  $('openChrome').href = chromeUrl;
+
+  addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    clearInterval(timer);
+    $('install').hidden = false; $('install').disabled = false; $('manual').hidden = true;
+    if (waiting) say('พร้อมแล้ว กดปุ่มเขียวอีกครั้ง');
+    waiting = false;
+  });
+  addEventListener('appinstalled', function () {
+    $('install').hidden = true; $('manual').hidden = true;
+    say('✅ ติดตั้งแล้ว ปิดหน้านี้ แล้วเปิดไอคอน "เช็กอิน GIVE" บนมือถือ (อาจใช้เวลาสักครู่กว่าไอคอนจะขึ้น)');
+  });
+  $('install').onclick = function () {
+    if (deferred) {
+      var d = deferred; deferred = null;
+      d.prompt();
+      d.userChoice.then(function (r) {
+        if (r.outcome === 'accepted') say('กำลังติดตั้ง… รอสักครู่');
+        else { say('ยังไม่ได้ติดตั้ง'); $('manual').hidden = false; }
+      });
+      return;
+    }
+    if (waiting) return;
+    // Chrome บางเครื่องต้องแตะหน้าจอและเปิดหน้าไว้ราว 30 วินาทีก่อนจึงยอมให้ติดตั้ง
+    waiting = true; $('manual').hidden = false;
+    var left = 35;
+    say('กำลังเตรียมติดตั้ง รอ ' + left + ' วินาที หรือทำตามวิธีด้านล่างได้เลย');
+    timer = setInterval(function () {
+      if (--left > 0) { say('กำลังเตรียมติดตั้ง รอ ' + left + ' วินาที หรือทำตามวิธีด้านล่างได้เลย'); return; }
+      clearInterval(timer); waiting = false;
+      say('เครื่องนี้ไม่ขึ้นหน้าต่างติดตั้ง ให้ทำตามวิธีด้านล่าง');
+    }, 1000);
+  };
+})();
+</script>
+</body>
+</html>
